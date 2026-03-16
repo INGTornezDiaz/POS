@@ -1,0 +1,34 @@
+Puntos Considerables Para Implementar
+1. Agregar Producto
+2. Editar Producto
+3. Eliminar Producto
+4. Buscar Producto
+5. Codigo de Barras
+6. Control de inventario (cantidad disponible)
+7. Categorías de productos
+8. Control de precios y descuentos
+9. Alertas de productos agotados o con poco stock
+10 Registro de proveedores
+11. Ventas
+12. Registrar venta
+13. Generar ticket o factura
+14. Cálculo automático del total
+15. Aplicar descuentos
+16. Cancelar venta
+17. Devolución de productos
+18. Apertura de caja
+19. Cierre de caja
+20. Registro de ingresos y egresos
+21. Historial de movimientos de caja
+22. Reporte de ventas diarias
+23. Reporte de ventas por producto
+24. Reporte de ganancias
+25. Reporte de inventario
+26. Registro de usuarios
+27. Control de acceso (administrador / cajero)
+28. Historial de actividades del sistema
+29. Impresión automática de tickets
+30. Soporte para lector de código de barras
+31. Sistema de promociones
+32. Exportar reportes a PDF o Excel
+33. Dashboard con estsadísticas de ventas

@@ -1,0 +1,9 @@
+RewriteEngine On
+RewriteBase /atd/
+
+# No reescribir si es un archivo o carpeta real (p. ej. public/css, public/js)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+
+# Enviar todo lo demás al front controller
+RewriteRule ^(.*)$ index.php?url=$1 [L,QSA]
