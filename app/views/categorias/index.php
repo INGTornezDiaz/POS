@@ -36,7 +36,10 @@
                             <td><span class="badge bg-<?= $c['activo'] ? 'success' : 'secondary' ?>"><?= $c['activo'] ? 'Activa' : 'Inactiva' ?></span></td>
                             <td>
                                 <a href="<?= BASE_URL ?>/categorias/editar/<?= (int)$c['id'] ?>" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
-                                <a href="<?= BASE_URL ?>/categorias/eliminar/<?= (int)$c['id'] ?>" class="btn btn-sm btn-outline-danger" onclick="return confirm('¿Eliminar esta categoría?');"><i class="bi bi-trash"></i></a>
+                                <form method="POST" action="<?= BASE_URL ?>/categorias/eliminar/<?= (int)$c['id'] ?>" class="d-inline" onsubmit="return confirm('¿Eliminar esta categoría?');">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                </form>
                             </td>
                         </tr>
                     <?php endforeach; ?>

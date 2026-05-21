@@ -30,6 +30,30 @@ class Categoria
         return $row ?: null;
     }
 
+    public function porNombre(string $nombre): ?array
+    {
+        $nombre = trim($nombre);
+        if ($nombre === '') {
+            return null;
+        }
+        $stmt = $this->pdo->prepare('SELECT * FROM categorias WHERE LOWER(nombre) = LOWER(?) LIMIT 1');
+        $stmt->execute([$nombre]);
+        $row = $stmt->fetch();
+        return $row ?: null;
+    }
+
+    /** Crea una categoría activa con solo nombre (si se requiere en alta de producto) */
+    public function crearPorNombre(string $nombre): int
+    {
+        $nombre = trim($nombre);
+        if ($nombre === '') {
+            throw new InvalidArgumentException('El nombre de la categoría es obligatorio.');
+        }
+        $stmt = $this->pdo->prepare('INSERT INTO categorias (nombre, descripcion, activo) VALUES (?, NULL, 1)');
+        $stmt->execute([$nombre]);
+        return (int) $this->pdo->lastInsertId();
+    }
+
     public function crear(array $datos): int
     {
         $stmt = $this->pdo->prepare(

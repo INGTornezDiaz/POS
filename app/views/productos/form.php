@@ -10,6 +10,7 @@ require APP_PATH . '/views/layout/header.php';
 <div class="card p-4" style="max-width: 700px;">
     <h2 class="mb-4"><?= $esEdicion ? 'Editar producto' : 'Nuevo producto' ?></h2>
     <form method="POST" action="<?= $esEdicion ? BASE_URL . '/productos/actualizar/' . (int)$producto['id'] : BASE_URL . '/productos/guardar' ?>">
+        <?= csrf_field() ?>
         <div class="row g-3">
             <div class="col-md-6">
                 <label for="codigo_barras" class="form-label">Código de barras</label>
@@ -24,13 +25,21 @@ require APP_PATH . '/views/layout/header.php';
                 <textarea class="form-control" id="descripcion" name="descripcion" rows="2"><?= htmlspecialchars($producto['descripcion'] ?? '') ?></textarea>
             </div>
             <div class="col-md-6">
-                <label for="categoria_id" class="form-label">Categoría</label>
-                <select class="form-select" id="categoria_id" name="categoria_id">
-                    <option value="">— Sin categoría —</option>
+                <label for="categoria_nombre" class="form-label">Categoría (automática)</label>
+                <input
+                    class="form-control"
+                    id="categoria_nombre"
+                    name="categoria_nombre"
+                    list="categorias_list"
+                    value="<?= htmlspecialchars($categoriaNombre ?? '') ?>"
+                    placeholder="Ej: Bebidas, Abarrotes, Limpieza..."
+                >
+                <datalist id="categorias_list">
                     <?php foreach ($categorias as $c): ?>
-                        <option value="<?= (int)$c['id'] ?>" <?= (isset($producto['categoria_id']) && $producto['categoria_id'] == $c['id']) ? 'selected' : '' ?>><?= htmlspecialchars($c['nombre']) ?></option>
+                        <option value="<?= htmlspecialchars($c['nombre'], ENT_QUOTES, 'UTF-8') ?>"></option>
                     <?php endforeach; ?>
-                </select>
+                </datalist>
+                <div class="form-text">Si no existe, se creará automáticamente.</div>
             </div>
             <div class="col-md-6">
                 <label for="proveedor_id" class="form-label">Proveedor</label>

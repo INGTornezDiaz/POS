@@ -44,6 +44,7 @@ class EmpleadoController
             $this->redirect(BASE_URL . '/empleados');
             return;
         }
+        verify_csrf();
         $nombre = trim($_POST['nombre'] ?? '');
         $usuario = trim($_POST['usuario'] ?? '');
         $password = trim($_POST['password'] ?? '');
@@ -90,6 +91,7 @@ class EmpleadoController
             $this->redirect(BASE_URL . '/empleados');
             return;
         }
+        verify_csrf();
         $nombre = trim($_POST['nombre'] ?? '');
         $usuario = trim($_POST['usuario'] ?? '');
         if ($nombre === '' || $usuario === '') {
@@ -114,12 +116,18 @@ class EmpleadoController
     public function eliminar(int $id): void
     {
         $this->requiereAdmin();
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect(BASE_URL . '/empleados');
+            return;
+        }
+        verify_csrf();
         if ($id === (int) ($_SESSION['usuario_id'] ?? 0)) {
             $_SESSION['error'] = 'No puedes eliminar tu propio usuario.';
             $this->redirect(BASE_URL . '/empleados');
             return;
         }
         $this->model->delete($id);
+        (new LogActividad($this->pdo))->registrar((int)($_SESSION['usuario_id'] ?? null), 'empleado_eliminar', 'usuarios', $id);
         $_SESSION['mensaje'] = 'Empleado eliminado.';
         $this->redirect(BASE_URL . '/empleados');
     }

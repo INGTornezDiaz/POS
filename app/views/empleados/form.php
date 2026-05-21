@@ -10,6 +10,7 @@ require APP_PATH . '/views/layout/header.php';
 <div class="card p-4" style="max-width: 500px;">
     <h2 class="mb-4"><?= $esEdicion ? 'Editar empleado' : 'Agregar empleado' ?></h2>
     <form method="POST" action="<?= $esEdicion ? BASE_URL . '/empleados/actualizar/' . (int)$empleado['id'] : BASE_URL . '/empleados/guardar' ?>">
+        <?= csrf_field() ?>
         <div class="mb-3">
             <label for="nombre" class="form-label">Nombre completo *</label>
             <input type="text" class="form-control" id="nombre" name="nombre" value="<?= htmlspecialchars($empleado['nombre'] ?? '') ?>" required>

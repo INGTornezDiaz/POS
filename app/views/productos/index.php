@@ -79,7 +79,10 @@
                             <td><span class="badge bg-<?= $p['activo'] ? 'success' : 'secondary' ?>"><?= $p['activo'] ? 'Activo' : 'Inactivo' ?></span></td>
                             <td>
                                 <a href="<?= BASE_URL ?>/productos/editar/<?= (int)$p['id'] ?>" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
-                                <a href="<?= BASE_URL ?>/productos/eliminar/<?= (int)$p['id'] ?>" class="btn btn-sm btn-outline-danger" onclick="return confirm('¿Eliminar este producto?');"><i class="bi bi-trash"></i></a>
+                                <form method="POST" action="<?= BASE_URL ?>/productos/eliminar/<?= (int)$p['id'] ?>" class="d-inline" onsubmit="return confirm('¿Eliminar este producto?');">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                </form>
                             </td>
                         </tr>
                     <?php endforeach; ?>

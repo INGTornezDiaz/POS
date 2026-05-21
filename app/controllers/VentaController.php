@@ -8,18 +8,22 @@ class VentaController
     private PDO $pdo;
     private Producto $productoModel;
     private Venta $ventaModel;
+    private User $userModel;
 
     public function __construct(PDO $pdo)
     {
         $this->pdo = $pdo;
         $this->productoModel = new Producto($pdo);
         $this->ventaModel = new Venta($pdo);
+        $this->userModel = new User($pdo);
     }
 
     public function index(): void
     {
+        $q = trim((string) ($_GET['q'] ?? ''));
         $filtros = [
-            'busqueda' => $_GET['q'] ?? '',
+            'busqueda' => $q,
+            'busqueda_exacta' => ($q !== ''),
             'categoria_id' => $_GET['categoria_id'] ?? '',
         ];
         $productos = $this->productoModel->todos($filtros);
@@ -28,12 +32,21 @@ class VentaController
         require APP_PATH . '/views/ventas/index.php';
     }
 
+    /** Admin: historial de ventas del día */
+    public function historialHoy(): void
+    {
+        $fecha = $_GET['fecha'] ?? date('Y-m-d');
+        $ventas = $this->ventaModel->listarDelDia($fecha);
+        require APP_PATH . '/views/ventas/hoy.php';
+    }
+
     public function agregar(): void
     {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             header('Location: ' . BASE_URL . '/ventas', true, 302);
             exit;
         }
+        verify_csrf();
         $productoId = (int) ($_POST['producto_id'] ?? 0);
         $cantidad = (float) ($_POST['cantidad'] ?? 1);
         if ($productoId <= 0 || $cantidad <= 0) {
@@ -76,6 +89,36 @@ class VentaController
         exit;
     }
 
+    /**
+     * Agrega al carrito por código de barras (flujo de escáner).
+     * Espera POST: codigo_barras, cantidad (opcional).
+     */
+    public function agregarCodigo(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . BASE_URL . '/ventas', true, 302);
+            exit;
+        }
+        verify_csrf();
+        $codigo = trim((string) ($_POST['codigo_barras'] ?? ''));
+        $cantidad = (float) ($_POST['cantidad'] ?? 1);
+        if ($codigo === '' || $cantidad <= 0) {
+            $_SESSION['error'] = 'Código o cantidad inválida.';
+            header('Location: ' . BASE_URL . '/ventas', true, 302);
+            exit;
+        }
+
+        $producto = $this->productoModel->porCodigoBarras($codigo);
+        if (!$producto) {
+            $_SESSION['error'] = 'Producto no encontrado para el código: ' . $codigo;
+            header('Location: ' . BASE_URL . '/ventas', true, 302);
+            exit;
+        }
+        $_POST['producto_id'] = (int) $producto['id'];
+        $_POST['cantidad'] = $cantidad;
+        $this->agregar();
+    }
+
     public function quitar(int $productoId): void
     {
         $key = 'p' . $productoId;
@@ -86,8 +129,57 @@ class VentaController
         exit;
     }
 
+    /**
+     * Quita un producto del carrito, confirmando contraseña del usuario en sesión.
+     * POST: producto_id, password
+     */
+    public function quitarProtegido(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . BASE_URL . '/ventas', true, 302);
+            exit;
+        }
+        verify_csrf();
+        $productoId = (int) ($_POST['producto_id'] ?? 0);
+        $password = (string) ($_POST['password'] ?? '');
+        $usuarioId = (int) ($_SESSION['usuario_id'] ?? 0);
+
+        if ($productoId <= 0) {
+            $_SESSION['error'] = 'Producto inválido.';
+            header('Location: ' . BASE_URL . '/ventas', true, 302);
+            exit;
+        }
+        if ($usuarioId <= 0) {
+            header('Location: ' . BASE_URL . '/', true, 302);
+            exit;
+        }
+        if (trim($password) === '') {
+            $_SESSION['error'] = 'Debes ingresar tu contraseña para cancelar el producto.';
+            header('Location: ' . BASE_URL . '/ventas', true, 302);
+            exit;
+        }
+        if (!$this->userModel->verifyPasswordById($usuarioId, $password)) {
+            $_SESSION['error'] = 'Contraseña incorrecta.';
+            header('Location: ' . BASE_URL . '/ventas', true, 302);
+            exit;
+        }
+
+        $key = 'p' . $productoId;
+        if (isset($_SESSION['carrito'][$key])) {
+            unset($_SESSION['carrito'][$key]);
+            $_SESSION['mensaje'] = 'Producto cancelado del carrito.';
+        }
+        header('Location: ' . BASE_URL . '/ventas', true, 302);
+        exit;
+    }
+
     public function vaciar(): void
     {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . BASE_URL . '/ventas', true, 302);
+            exit;
+        }
+        verify_csrf();
         $_SESSION['carrito'] = [];
         $_SESSION['mensaje'] = 'Carrito vaciado.';
         header('Location: ' . BASE_URL . '/ventas', true, 302);
@@ -100,6 +192,7 @@ class VentaController
             header('Location: ' . BASE_URL . '/ventas', true, 302);
             exit;
         }
+        verify_csrf();
         $carrito = $_SESSION['carrito'] ?? [];
         if (empty($carrito)) {
             $_SESSION['error'] = 'El carrito está vacío.';

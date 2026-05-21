@@ -35,8 +35,65 @@ class ProductoController
     {
         $producto = null;
         $categorias = $this->categoriaModel->todas(true);
+        $categoriaNombre = '';
         $proveedores = $this->proveedorModel->todos(true);
         require APP_PATH . '/views/productos/form.php';
+    }
+
+    private function reglasCategoriasAuto(): array
+    {
+        $config = require BASE_PATH . '/config/app.php';
+        return $config['categoria_auto_reglas'] ?? [];
+    }
+
+    private function normalizarTexto(string $s): string
+    {
+        $s = mb_strtolower(trim($s), 'UTF-8');
+        // Normalización básica para coincidir "café" vs "cafe"
+        $reemplazos = [
+            'á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n',
+        ];
+        return strtr($s, $reemplazos);
+    }
+
+    private function inferirCategoriaPorNombreProducto(string $nombreProducto): string
+    {
+        $nombre = $this->normalizarTexto($nombreProducto);
+        if ($nombre === '') {
+            return '';
+        }
+        foreach ($this->reglasCategoriasAuto() as $categoria => $keywords) {
+            foreach ((array) $keywords as $kw) {
+                $kwN = $this->normalizarTexto((string) $kw);
+                if ($kwN !== '' && str_contains($nombre, $kwN)) {
+                    return (string) $categoria;
+                }
+            }
+        }
+        return '';
+    }
+
+    private function resolverCategoriaId(array $data): array
+    {
+        $categoriaNombre = trim((string) ($data['categoria_nombre'] ?? ''));
+        if ($categoriaNombre === '') {
+            // Si no se especifica manualmente, intenta inferir por el nombre del producto
+            $inferida = $this->inferirCategoriaPorNombreProducto((string) ($data['nombre'] ?? ''));
+            if ($inferida !== '') {
+                $categoriaNombre = $inferida;
+            } else {
+                return $data;
+            }
+        }
+
+        $cat = $this->categoriaModel->porNombre($categoriaNombre);
+        if ($cat) {
+            $data['categoria_id'] = (int) $cat['id'];
+            return $data;
+        }
+
+        $data['categoria_id'] = $this->categoriaModel->crearPorNombre($categoriaNombre);
+        return $data;
     }
 
     public function guardar(): void
@@ -45,13 +102,15 @@ class ProductoController
             $this->redirect(BASE_URL . '/productos');
             return;
         }
+        verify_csrf();
         $nombre = trim($_POST['nombre'] ?? '');
         if ($nombre === '') {
             $_SESSION['error'] = 'El nombre del producto es obligatorio.';
             $this->redirect(BASE_URL . '/productos/crear');
             return;
         }
-        $this->model->crear($_POST);
+        $data = $this->resolverCategoriaId($_POST);
+        $this->model->crear($data);
         $_SESSION['mensaje'] = 'Producto guardado correctamente.';
         $this->redirect(BASE_URL . '/productos');
     }
@@ -65,6 +124,14 @@ class ProductoController
             return;
         }
         $categorias = $this->categoriaModel->todas(true);
+        $categoriaNombre = '';
+        if (!empty($producto['categoria_id'])) {
+            $cat = $this->categoriaModel->porId((int) $producto['categoria_id']);
+            $categoriaNombre = $cat['nombre'] ?? '';
+        }
+        if ($categoriaNombre === '') {
+            $categoriaNombre = $this->inferirCategoriaPorNombreProducto((string) ($producto['nombre'] ?? ''));
+        }
         $proveedores = $this->proveedorModel->todos(true);
         require APP_PATH . '/views/productos/form.php';
     }
@@ -75,20 +142,28 @@ class ProductoController
             $this->redirect(BASE_URL . '/productos');
             return;
         }
+        verify_csrf();
         $nombre = trim($_POST['nombre'] ?? '');
         if ($nombre === '') {
             $_SESSION['error'] = 'El nombre del producto es obligatorio.';
             $this->redirect(BASE_URL . '/productos/editar/' . $id);
             return;
         }
-        $this->model->actualizar($id, $_POST);
+        $data = $this->resolverCategoriaId($_POST);
+        $this->model->actualizar($id, $data);
         $_SESSION['mensaje'] = 'Producto actualizado correctamente.';
         $this->redirect(BASE_URL . '/productos');
     }
 
     public function eliminar(int $id): void
     {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect(BASE_URL . '/productos');
+            return;
+        }
+        verify_csrf();
         $this->model->eliminar($id);
+        (new LogActividad($this->pdo))->registrar((int)($_SESSION['usuario_id'] ?? null), 'producto_eliminar', 'productos', $id);
         $_SESSION['mensaje'] = 'Producto eliminado.';
         $this->redirect(BASE_URL . '/productos');
     }

@@ -17,6 +17,7 @@ class ProveedorController
     public function index(): void
     {
         $proveedores = $this->model->todos();
+        $faltantes = $this->model->faltantesEstimados();
         require APP_PATH . '/views/proveedores/index.php';
     }
 
@@ -32,6 +33,7 @@ class ProveedorController
             $this->redirect(BASE_URL . '/proveedores');
             return;
         }
+        verify_csrf();
         $nombre = trim($_POST['nombre'] ?? '');
         if ($nombre === '') {
             $_SESSION['error'] = 'El nombre es obligatorio.';
@@ -60,6 +62,7 @@ class ProveedorController
             $this->redirect(BASE_URL . '/proveedores');
             return;
         }
+        verify_csrf();
         $nombre = trim($_POST['nombre'] ?? '');
         if ($nombre === '') {
             $_SESSION['error'] = 'El nombre es obligatorio.';
@@ -73,7 +76,13 @@ class ProveedorController
 
     public function eliminar(int $id): void
     {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect(BASE_URL . '/proveedores');
+            return;
+        }
+        verify_csrf();
         $this->model->eliminar($id);
+        (new LogActividad($this->pdo))->registrar((int)($_SESSION['usuario_id'] ?? null), 'proveedor_eliminar', 'proveedores', $id);
         $_SESSION['mensaje'] = 'Proveedor eliminado.';
         $this->redirect(BASE_URL . '/proveedores');
     }

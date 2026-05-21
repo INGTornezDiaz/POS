@@ -39,7 +39,10 @@
                             <td>
                                 <a href="<?= BASE_URL ?>/empleados/editar/<?= (int)$e['id'] ?>" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
                                 <?php if ($e['id'] != ($_SESSION['usuario_id'] ?? 0)): ?>
-                                    <a href="<?= BASE_URL ?>/empleados/eliminar/<?= (int)$e['id'] ?>" class="btn btn-sm btn-outline-danger" onclick="return confirm('¿Eliminar este empleado?');"><i class="bi bi-trash"></i></a>
+                                    <form method="POST" action="<?= BASE_URL ?>/empleados/eliminar/<?= (int)$e['id'] ?>" class="d-inline" onsubmit="return confirm('¿Eliminar este empleado?');">
+                                        <?= csrf_field() ?>
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                    </form>
                                 <?php endif; ?>
                             </td>
                         </tr>

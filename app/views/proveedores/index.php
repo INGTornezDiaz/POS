@@ -14,6 +14,36 @@
     <h2 class="mb-0">Proveedores</h2>
     <a href="<?= BASE_URL ?>/proveedores/crear" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Nuevo proveedor</a>
 </div>
+
+<?php if (!empty($faltantes)): ?>
+    <div class="card mb-3">
+        <div class="card-header bg-warning-subtle">
+            <strong><i class="bi bi-exclamation-triangle me-1"></i>Estimado de faltantes por proveedor</strong>
+            <span class="text-muted small ms-2">(stock mínimo vs actual)</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead>
+                    <tr>
+                        <th>Proveedor</th>
+                        <th class="text-end">Productos bajo mínimo</th>
+                        <th class="text-end">Unidades faltantes (estimado)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($faltantes as $f): ?>
+                        <tr>
+                            <td><?= htmlspecialchars($f['proveedor_nombre']) ?></td>
+                            <td class="text-end"><?= (int)$f['productos_bajo_minimo'] ?></td>
+                            <td class="text-end fw-semibold"><?= (int)$f['faltantes_totales'] ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+<?php endif; ?>
+
 <div class="card">
     <div class="table-responsive">
         <table class="table table-hover mb-0">
@@ -40,7 +70,10 @@
                             <td><span class="badge bg-<?= $p['activo'] ? 'success' : 'secondary' ?>"><?= $p['activo'] ? 'Activo' : 'Inactivo' ?></span></td>
                             <td>
                                 <a href="<?= BASE_URL ?>/proveedores/editar/<?= (int)$p['id'] ?>" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
-                                <a href="<?= BASE_URL ?>/proveedores/eliminar/<?= (int)$p['id'] ?>" class="btn btn-sm btn-outline-danger" onclick="return confirm('¿Eliminar este proveedor?');"><i class="bi bi-trash"></i></a>
+                                <form method="POST" action="<?= BASE_URL ?>/proveedores/eliminar/<?= (int)$p['id'] ?>" class="d-inline" onsubmit="return confirm('¿Eliminar este proveedor?');">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                </form>
                             </td>
                         </tr>
                     <?php endforeach; ?>

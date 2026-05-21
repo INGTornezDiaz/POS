@@ -1,5 +1,5 @@
 RewriteEngine On
-RewriteBase /atd/
+RewriteBase /POS/
 
 # No reescribir si es un archivo o carpeta real (p. ej. public/css, public/js)
 RewriteCond %{REQUEST_FILENAME} !-f

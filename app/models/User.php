@@ -33,11 +33,60 @@ class User
     public function authenticate(string $usuario, string $password): ?array
     {
         $user = $this->getByUsername($usuario);
-        if (!$user || !password_verify($password, $user['password_hash'])) {
+        if (!$user) {
             return null;
         }
+
+        $passwordHash = $user['password_hash'];
+
+        // Compatibilidad con contraseñas antiguas guardadas en texto plano
+        if (!str_starts_with($passwordHash, '$')) {
+            if (!hash_equals($passwordHash, $password)) {
+                return null;
+            }
+            $this->rehashPassword($user['id'], $password);
+        } elseif (!password_verify($password, $passwordHash)) {
+            return null;
+        }
+
         unset($user['password_hash']);
         return $user;
+    }
+
+    private function rehashPassword(int $userId, string $password): void
+    {
+        $stmt = $this->pdo->prepare('UPDATE usuarios SET password_hash = ? WHERE id = ?');
+        $stmt->execute([password_hash($password, PASSWORD_DEFAULT), $userId]);
+    }
+
+    /**
+     * Verifica la contraseña del usuario actual por id.
+     * Devuelve true si coincide con el hash (o con texto plano legado).
+     */
+    public function verifyPasswordById(int $userId, string $password): bool
+    {
+        $stmt = $this->pdo->prepare('SELECT id, password_hash FROM usuarios WHERE id = ? AND activo = 1 LIMIT 1');
+        $stmt->execute([$userId]);
+        $row = $stmt->fetch();
+        if (!$row) {
+            return false;
+        }
+
+        $hash = (string) ($row['password_hash'] ?? '');
+        if ($hash === '') {
+            return false;
+        }
+
+        // Compatibilidad con contraseñas antiguas guardadas en texto plano
+        if (!str_starts_with($hash, '$')) {
+            if (!hash_equals($hash, $password)) {
+                return false;
+            }
+            $this->rehashPassword((int) $row['id'], $password);
+            return true;
+        }
+
+        return password_verify($password, $hash);
     }
 
     /** Lista todos los usuarios/empleados (para administrador) */

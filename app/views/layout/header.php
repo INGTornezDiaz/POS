@@ -32,12 +32,16 @@ $rol    = $_SESSION['usuario_rol'] ?? '';
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav me-auto">
                     <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/dashboard"><i class="bi bi-house me-1"></i>Inicio</a></li>
-                    <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/ventas"><i class="bi bi-cart-check me-1"></i>Ventas</a></li>
-                    <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/productos"><i class="bi bi-box-seam me-1"></i>Productos</a></li>
-                    <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/categorias"><i class="bi bi-tags me-1"></i>Categorías</a></li>
-                    <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/proveedores"><i class="bi bi-truck me-1"></i>Proveedores</a></li>
                     <?php if (($rol ?? '') === 'administrador'): ?>
-                    <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/empleados"><i class="bi bi-people me-1"></i>Empleados</a></li>
+                        <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/ventas/hoy"><i class="bi bi-receipt me-1"></i>Ventas del día</a></li>
+                    <?php else: ?>
+                        <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/ventas"><i class="bi bi-cart-check me-1"></i>Ventas</a></li>
+                    <?php endif; ?>
+                    <?php if (($rol ?? '') === 'administrador'): ?>
+                        <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/productos"><i class="bi bi-box-seam me-1"></i>Productos</a></li>
+                        <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/categorias"><i class="bi bi-tags me-1"></i>Categorías</a></li>
+                        <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/proveedores"><i class="bi bi-truck me-1"></i>Proveedores</a></li>
+                        <li class="nav-item"><a class="nav-link" href="<?= BASE_URL ?>/empleados"><i class="bi bi-people me-1"></i>Empleados</a></li>
                     <?php endif; ?>
                 </ul>
                 <div class="d-flex align-items-center text-white">

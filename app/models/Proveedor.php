@@ -67,4 +67,27 @@ class Proveedor
         $stmt = $this->pdo->prepare('DELETE FROM proveedores WHERE id = ?');
         return $stmt->execute([$id]);
     }
+
+    /**
+     * Estimado de faltantes por proveedor, basado en stock_minimo vs stock_actual.
+     * Regresa filas con: proveedor_id, proveedor_nombre, productos_bajo_minimo, faltantes_totales
+     */
+    public function faltantesEstimados(): array
+    {
+        $stmt = $this->pdo->query(
+            "SELECT pr.id AS proveedor_id,
+                    pr.nombre AS proveedor_nombre,
+                    COUNT(p.id) AS productos_bajo_minimo,
+                    SUM(GREATEST(p.stock_minimo - p.stock_actual, 0)) AS faltantes_totales
+             FROM proveedores pr
+             INNER JOIN productos p ON p.proveedor_id = pr.id
+             WHERE pr.activo = 1
+               AND p.activo = 1
+               AND p.stock_minimo > 0
+               AND p.stock_actual < p.stock_minimo
+             GROUP BY pr.id, pr.nombre
+             ORDER BY faltantes_totales DESC, pr.nombre ASC"
+        );
+        return $stmt->fetchAll();
+    }
 }

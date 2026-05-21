@@ -32,6 +32,7 @@ class CategoriaController
             $this->redirect(BASE_URL . '/categorias');
             return;
         }
+        verify_csrf();
         $nombre = trim($_POST['nombre'] ?? '');
         if ($nombre === '') {
             $_SESSION['error'] = 'El nombre es obligatorio.';
@@ -60,6 +61,7 @@ class CategoriaController
             $this->redirect(BASE_URL . '/categorias');
             return;
         }
+        verify_csrf();
         $nombre = trim($_POST['nombre'] ?? '');
         if ($nombre === '') {
             $_SESSION['error'] = 'El nombre es obligatorio.';
@@ -73,7 +75,13 @@ class CategoriaController
 
     public function eliminar(int $id): void
     {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect(BASE_URL . '/categorias');
+            return;
+        }
+        verify_csrf();
         $this->model->eliminar($id);
+        (new LogActividad($this->pdo))->registrar((int)($_SESSION['usuario_id'] ?? null), 'categoria_eliminar', 'categorias', $id);
         $_SESSION['mensaje'] = 'Categoría eliminada.';
         $this->redirect(BASE_URL . '/categorias');
     }

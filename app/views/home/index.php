@@ -28,6 +28,7 @@
             </div>
         <?php endif; ?>
         <form action="<?= BASE_URL ?>/login" method="POST" class="login-form">
+            <?= csrf_field() ?>
             <div class="form-group-custom">
                 <label for="username">Usuario</label>
                 <div class="input-group input-group-custom">

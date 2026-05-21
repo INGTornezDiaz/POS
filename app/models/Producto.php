@@ -21,10 +21,18 @@ class Producto
                 WHERE 1=1';
         $params = [];
         if (!empty($filtros['busqueda'])) {
-            $sql .= ' AND (p.nombre LIKE ? OR p.codigo_barras LIKE ?)';
-            $term = '%' . trim($filtros['busqueda']) . '%';
-            $params[] = $term;
-            $params[] = $term;
+            $termRaw = trim((string) $filtros['busqueda']);
+            $exacta = !empty($filtros['busqueda_exacta']);
+            if ($exacta) {
+                $sql .= ' AND (p.nombre = ? OR p.codigo_barras = ?)';
+                $params[] = $termRaw;
+                $params[] = $termRaw;
+            } else {
+                $sql .= ' AND (p.nombre LIKE ? OR p.codigo_barras LIKE ?)';
+                $term = '%' . $termRaw . '%';
+                $params[] = $term;
+                $params[] = $term;
+            }
         }
         if (isset($filtros['categoria_id']) && $filtros['categoria_id'] !== '') {
             $sql .= ' AND p.categoria_id = ?';
